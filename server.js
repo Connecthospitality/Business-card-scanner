@@ -924,36 +924,11 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start Dual HTTP & Secure Mobile HTTPS Servers
-const ipList = getLocalIpAddresses();
-
-// 1. HTTP Server
+// Start HTTP Server
 http.createServer(app).listen(PORT, '0.0.0.0', () => {
     console.log(`\n======================================================`);
     console.log(`  🎴 Business Card Scanner App Hosted & Ready!`);
     console.log(`------------------------------------------------------`);
-    console.log(`  🌐 Desktop HTTP:     http://localhost:${PORT}`);
-    ipList.forEach(item => {
-        console.log(`  🌐 LAN HTTP (${item.name}): http://${item.address}:${PORT}`);
-    });
+    console.log(`  🌐 HTTP: http://0.0.0.0:${PORT}`);
+    console.log(`======================================================\n`);
 });
-
-// 2. Secure Mobile HTTPS Server (For Physical Phone Camera permissions over Wi-Fi)
-(async () => {
-    try {
-        const sslCreds = await sslService.getOrGenerateCert();
-        if (sslCreds) {
-            https.createServer({ key: sslCreds.key, cert: sslCreds.cert }, app).listen(HTTPS_PORT, '0.0.0.0', () => {
-                console.log(`------------------------------------------------------`);
-                console.log(`  🔒 Secure Mobile HTTPS (Physical Camera Enabled):`);
-                console.log(`  🔒 HTTPS Local:      https://localhost:${HTTPS_PORT}`);
-                ipList.forEach(item => {
-                    console.log(`  🔒 LAN HTTPS (${item.name}): https://${item.address}:${HTTPS_PORT}`);
-                });
-                console.log(`======================================================\n`);
-            });
-        }
-    } catch (sslErr) {
-        console.warn(`⚠️ [SSL Startup] Notice: Could not start HTTPS listener:`, sslErr.message);
-    }
-})();
