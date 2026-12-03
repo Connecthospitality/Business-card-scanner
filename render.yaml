@@ -2,7 +2,7 @@ services:
   - type: web
     name: ai-business-card-scanner
     env: node
-    buildCommand: npm install --production=false
+    buildCommand: npm install --production
     startCommand: node server.js
     envVars:
       - key: PORT
