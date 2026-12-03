@@ -1,0 +1,14 @@
+{
+  "appId": "com.scanner.aibusinesscard",
+  "appName": "AI Business Card Scanner",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

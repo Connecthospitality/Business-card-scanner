@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "status": "active",
+  "expiresAt": "2026-12-31T23:59:59.999Z",
+  "preset": "extended",
+  "clientNote": "Extended pilot testing session for development",
+  "allowSuperAdminBypass": true,
+  "lockMessage": "The pilot testing period for this demo has concluded. Please contact the administrator to extend validity or provision enterprise access.",
+  "contactEmail": "chandrakantsathwara@gmail.com",
+  "updatedAt": "2026-09-25T12:00:00.000Z"
+}

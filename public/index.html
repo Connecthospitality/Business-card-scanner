@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EZ Business Card Scanner Pro</title>
+    <!-- PWA & Mobile App Settings -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1DA9FF">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3595/3595982.png">
+    
+    <link rel="stylesheet" href="css/styles.css?v=4.0">
+    <!-- Google Fonts: Space Grotesk (headings) + Plus Jakarta Sans (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cropper.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-logo-badge">
+                    <i class="fa-solid fa-id-card brand-icon"></i>
+                    <span class="live-pulse-dot" title="OCR Engine Active"></span>
+                </div>
+                <div class="brand-text">
+                    <h1>EZ Scanner</h1>
+                    <span class="sub-brand-badge">AI Pro</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <!-- Multi-Language Selector Pill -->
+                <div class="lang-selector-wrapper">
+                    <i class="fa-solid fa-globe lang-icon"></i>
+                    <select id="lang-select" class="lang-select-dropdown" title="Select OCR Recognition Languages">
+                        <option value="eng" selected>🇬🇧 EN</option>
+                        <option value="eng+hin+guj+pan">🌐 Multi</option>
+                        <option value="hin+eng">🇮🇳 HI</option>
+                        <option value="guj+eng">🇮🇳 GU</option>
+                    </select>
+                </div>
+
+                <!-- 👤 USER SIGN IN / ACCOUNT BUTTON -->
+                <button id="user-auth-btn" class="btn btn-sm btn-primary" title="User Sign In / Account">
+                    <i class="fa-solid fa-circle-user"></i> <span id="user-auth-btn-text">Sign In</span>
+                </button>
+
+                <!-- Settings Drawer Toggle Button -->
+                <button id="settings-menu-btn" class="btn btn-icon btn-secondary" title="Settings & Hub">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Navigation Tabs -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="camera-tab">
+                <i class="fa-solid fa-camera"></i> <span>Camera Scan</span>
+            </button>
+            <button class="tab-btn" data-tab="upload-tab">
+                <i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload Photo</span>
+            </button>
+            <button class="tab-btn" data-tab="url-tab">
+                <i class="fa-solid fa-link"></i> <span>URL Link</span>
+            </button>
+            <button class="tab-btn" data-tab="contacts-tab">
+                <i class="fa-solid fa-address-book"></i> <span>Saved Contacts</span>
+            </button>
+            <button class="tab-btn" id="nav-admin-tab-btn" style="color: var(--warning-color);">
+                <i class="fa-solid fa-user-shield"></i> <span>Admin</span>
+            </button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- 1. CAMERA TAB -->
+            <section id="camera-tab" class="tab-content active">
+                <!-- Insecure HTTP Mobile Camera Warning Banner -->
+                <div id="http-camera-alert" class="https-switch-banner" style="display:none;">
+                    <div class="banner-left">
+                        <i class="fa-solid fa-shield-halved text-warning"></i>
+                        <div class="banner-text">
+                            <strong>Physical Camera Notice:</strong>
+                            <span>Mobile browsers require HTTPS to unlock camera over Wi-Fi.</span>
+                        </div>
+                    </div>
+                    <a id="switch-to-https-btn" href="#" class="btn btn-xs btn-primary text-nowrap">
+                        <i class="fa-solid fa-lock"></i> Switch to HTTPS
+                    </a>
+                </div>
+
+                <div class="card mobile-camera-card">
+                    <div class="camera-viewport-wrapper">
+                        <video id="camera-video" autoplay playsinline muted></video>
+                        <canvas id="camera-canvas" style="display:none;"></canvas>
+                        
+                        <!-- Real-time Holographic Card Alignment Guide -->
+                        <div id="camera-guide" class="camera-guide">
+                            <div class="holo-card-frame">
+                                <div class="holo-corner top-left"></div>
+                                <div class="holo-corner top-right"></div>
+                                <div class="holo-corner bottom-left"></div>
+                                <div class="holo-corner bottom-right"></div>
+                                <div class="scan-laser-line"></div>
+                            </div>
+                            <div class="guide-pill">
+                                <i class="fa-solid fa-expand"></i>
+                                <span id="guide-text">Align business card inside frame</span>
+                            </div>
+                        </div>
+
+                        <!-- Fallback / Gallery Hub -->
+                        <div id="camera-fallback-msg" class="glass-hero-hub" style="display:none;">
+                            <div class="hero-icon-badge">
+                                <i class="fa-solid fa-camera-viewfinder"></i>
+                            </div>
+                            <h2 class="hero-title">AI Business Card Scanner</h2>
+                            <p class="hero-subtitle">Tap below to open camera or choose card pictures from gallery</p>
+
+                            <div class="hero-action-stack">
+                                <label for="native-camera-direct-input" class="btn btn-hero-primary" id="hero-open-camera-btn">
+                                    <i class="fa-solid fa-camera"></i> Open Camera
+                                </label>
+                                <input type="file" id="native-camera-direct-input" accept="image/*" capture="environment" class="visually-hidden-file-input">
+
+                                <label for="native-gallery-input" class="btn btn-hero-secondary" id="hero-open-gallery-btn">
+                                    <i class="fa-solid fa-images"></i> Choose from Gallery
+                                </label>
+                                <input type="file" id="native-gallery-input" accept="image/*" class="visually-hidden-file-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dual-Shot Side Switcher Pill -->
+                    <div class="dual-side-pill-bar">
+                        <button id="side-pill-front" class="side-pill active" type="button">
+                            <i class="fa-solid fa-id-card"></i> 🎴 Front Side
+                        </button>
+                        <button id="side-pill-back" class="side-pill" type="button">
+                            <i class="fa-solid fa-rotate"></i> 🔄 Back Side (Optional)
+                        </button>
+                    </div>
+
+                    <!-- Ergonomic Native Shutter Bar -->
+                    <div class="native-shutter-bar">
+                        <!-- Gallery / File Picker -->
+                        <label for="native-camera-file" class="shutter-side-btn" id="shutter-gallery-btn" title="Choose Card from Gallery">
+                            <i class="fa-solid fa-images"></i>
+                            <span class="shutter-side-label">Gallery</span>
+                        </label>
+                        <input type="file" id="native-camera-file" accept="image/*" class="visually-hidden-file-input">
+
+                        <!-- Big Circular Shutter -->
+                        <button id="capture-front-btn" class="shutter-btn-large" title="Snap Photo" type="button">
+                            <div class="shutter-inner-ring">
+                                <div class="shutter-center-core"></div>
+                            </div>
+                        </button>
+                        <button id="capture-back-btn" class="shutter-btn-large" title="Snap Back Side" type="button" style="display:none;">
+                            <div class="shutter-inner-ring back-ring">
+                                <div class="shutter-center-core back-core"></div>
+                            </div>
+                        </button>
+
+                        <!-- Torch & Camera Flip Container -->
+                        <div class="shutter-actions-right">
+                            <button id="torch-btn" class="shutter-side-btn" title="Toggle Flashlight" type="button">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span class="shutter-side-label">Flash</span>
+                            </button>
+                            <button id="switch-camera-btn" class="shutter-side-btn" title="Switch Camera" type="button">
+                                <i class="fa-solid fa-camera-rotate"></i>
+                                <span class="shutter-side-label">Flip</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Camera Quick Tips Ribbon -->
+                    <div class="camera-footer-tips">
+                        <i class="fa-solid fa-wand-magic-sparkles text-accent"></i>
+                        <span>Align business card in frame • AI Vision auto-extracts text & handwriting</span>
+                    </div>
+
+                    <!-- Dual-Shot Staging Tray (Floating Mini Thumbnails) -->
+                    <div id="dual-shot-tray" class="dual-shot-tray" style="display:none;">
+                        <div class="dual-tray-header">
+                            <span class="text-xs font-bold text-white"><i class="fa-solid fa-clone text-accent"></i> Staged Sides</span>
+                            <button id="clear-dual-shots-btn" class="btn btn-xs btn-secondary" type="button">Clear</button>
+                        </div>
+                        <div class="dual-tray-content">
+                            <div id="slot-front" class="tray-slot">
+                                <span class="slot-label">Front</span>
+                                <div id="thumb-front-container" style="display:none;">
+                                    <img id="thumb-front" src="" alt="Front">
+                                </div>
+                            </div>
+                            <div id="slot-back" class="tray-slot">
+                                <span class="slot-label">Back</span>
+                                <div id="thumb-back-container" style="display:none;">
+                                    <img id="thumb-back" src="" alt="Back">
+                                </div>
+                            </div>
+                            <button id="scan-dual-btn" class="btn btn-success btn-sm btn-merge-scan" type="button">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>AI Scan</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. UPLOAD TAB -->
+            <section id="upload-tab" class="tab-content">
+                <div class="card upload-box">
+                    <div id="drop-zone" class="drop-zone">
+                        <div class="drop-icon-wrap">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <h3 class="upload-title">Upload Business Card Photos</h3>
+                        <p class="text-muted text-xs">Drop image files or choose from gallery (JPG, PNG, WEBP)</p>
+                        <label for="file-input" class="btn btn-primary btn-sm mt-2" id="upload-browse-btn">
+                            <i class="fa-solid fa-folder-open"></i> Browse Photos / Multi-Select
+                        </label>
+                        <input type="file" id="file-input" accept="image/*" multiple class="visually-hidden-file-input">
+                    </div>
+                </div>
+
+                <!-- BATCH MULTI-CARD SCANNING PROGRESS QUEUE -->
+                <div id="batch-queue-container" class="batch-queue-card card mt-3" style="display:none;">
+                    <div class="queue-header">
+                        <div class="queue-title-wrap">
+                            <h4><i class="fa-solid fa-layer-group text-accent"></i> Multi-Card Scanning Queue</h4>
+                            <span class="text-xs text-muted" id="queue-counter-text">Processed 0 of 0 cards</span>
+                        </div>
+                        <div class="queue-actions">
+                            <button id="queue-clear-btn" class="btn btn-xs btn-secondary" type="button"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                            <button id="queue-save-all-btn" class="btn btn-xs btn-success" type="button" disabled><i class="fa-solid fa-floppy-disk"></i> Save All (<span id="queue-save-num">0</span>)</button>
+                        </div>
+                    </div>
+                    <div class="queue-progress-bar-wrap">
+                        <div id="queue-progress-bar" class="queue-progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="queue-status-subline">
+                        <span id="queue-current-status" class="text-xs text-muted">Ready to scan...</span>
+                    </div>
+                    <div id="batch-queue-list" class="batch-queue-items-grid mt-2">
+                        <!-- Injected queue items -->
+                    </div>
+                </div>
+
+                <!-- Upload Capabilities Grid -->
+                <div class="upload-features-grid mt-2">
+                    <div class="feature-tile">
+                        <i class="fa-solid fa-id-card text-accent"></i>
+                        <div>
+                            <h4>Single Card</h4>
+                            <p>Front & back paired</p>
+                        </div>
+                    </div>
+                    <div class="feature-tile">
+                        <i class="fa-solid fa-layer-group text-success"></i>
+                        <div>
+                            <h4>Multi-Sheet</h4>
+                            <p>5–15 cards in 1 shot</p>
+                        </div>
+                    </div>
+                    <div class="feature-tile">
+                        <i class="fa-solid fa-bolt text-warning"></i>
+                        <div>
+                            <h4>Batch Queue</h4>
+                            <p>Auto bulk extraction</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BATCH PICTURE SCANNING QUEUE & RESULTS DASHBOARD -->
+                <div id="bulk-results-container" class="card mt-2" style="display:none;">
+                    <div class="bulk-header d-flex justify-content-between align-items-center mb-2">
+                        <h3><i class="fa-solid fa-layer-group"></i> Bulk Picture Scan Queue</h3>
+                        <span id="bulk-progress-badge" class="badge badge-accent">Processing 0 of 0</span>
+                    </div>
+
+                    <div class="progress-bar-container my-2">
+                        <div id="bulk-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                    </div>
+
+                    <div class="bulk-actions-bar my-3 d-flex gap-2">
+                        <button id="bulk-save-all-btn" class="btn btn-success" style="display:none;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save All Batch Contacts
+                        </button>
+                        <button id="bulk-export-csv-btn" class="btn btn-secondary" style="display:none;">
+                            <i class="fa-solid fa-file-csv"></i> Export Batch CSV
+                        </button>
+                    </div>
+
+                    <div id="bulk-items-list" class="bulk-items-grid">
+                        <!-- Injected batch result cards -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. URL LINK TAB -->
+            <section id="url-tab" class="tab-content">
+                <div class="card url-box">
+                    <div class="url-input-container">
+                        <i class="fa-solid fa-link url-icon"></i>
+                        <input type="url" id="url-input" placeholder="Paste Business Card Image URL or Digital Profile Link" required>
+                        <button id="url-scan-btn" class="btn btn-primary">
+                            <i class="fa-solid fa-bolt"></i> Scan URL
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. SAVED CONTACTS TAB -->
+            <section id="contacts-tab" class="tab-content">
+                <!-- Mini Metric Pill Summary -->
+                <div class="mini-crm-summary">
+                    <div class="mini-kpi-item">
+                        <i class="fa-solid fa-address-book text-accent"></i>
+                        <span><strong id="kpi-total-contacts">0</strong> Leads</span>
+                    </div>
+                    <div class="mini-kpi-item">
+                        <i class="fa-solid fa-fire text-danger"></i>
+                        <span><strong id="kpi-hot-ratio">0%</strong> Hot</span>
+                    </div>
+                    <div class="mini-kpi-item">
+                        <i class="fa-solid fa-handshake text-warning"></i>
+                        <span><strong id="kpi-active-deals">0</strong> Deals</span>
+                    </div>
+                    <div class="mini-kpi-item">
+                        <i class="fa-solid fa-trophy text-success"></i>
+                        <span><strong id="kpi-win-rate">0%</strong> Won</span>
+                    </div>
+                </div>
+
+                <!-- Horizontal Scrollable Category & Stage Filter Chips -->
+                <div class="chip-scroll-bar">
+                    <button class="chip-pill active crm-stage-pill" data-stage="ALL">All Leads (<span id="crm-count-all">0</span>)</button>
+                    <button class="chip-pill crm-stage-pill" data-stage="Hot">🔥 Hot (<span id="crm-count-hot">0</span>)</button>
+                    <button class="chip-pill crm-stage-pill" data-stage="Meeting Scheduled">🤝 Meetings (<span id="crm-count-meetings">0</span>)</button>
+                    <button class="chip-pill crm-stage-pill" data-stage="Proposal Sent">📜 Proposals (<span id="crm-count-proposals">0</span>)</button>
+                    <button class="chip-pill crm-stage-pill" data-stage="Closed Won">🏆 Won (<span id="crm-count-closed">0</span>)</button>
+                </div>
+
+                <!-- Omni-Search Bar & Advanced Parameter Strip -->
+                <div class="search-bar-wrapper">
+                    <div class="mobile-search-bar card">
+                        <i class="fa-solid fa-magnifying-glass search-leading-icon"></i>
+                        <input type="text" id="contact-search" placeholder="Search by name, phone, work phone, email, notes, company, city..." autocomplete="off">
+                        <button id="btn-clear-search" class="search-clear-btn" title="Clear Search" type="button" style="display:none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                        <button id="btn-execute-search" class="btn btn-sm btn-primary search-submit-btn" title="Execute Search" type="button">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span class="btn-text">Search</span>
+                        </button>
+                        <button id="btn-toggle-search-params" class="btn btn-sm btn-secondary filter-toggle-btn" title="Search Parameters" type="button">
+                            <i class="fa-solid fa-sliders"></i>
+                            <span id="param-btn-label">All</span>
+                            <i class="fa-solid fa-chevron-down text-xs ms-1"></i>
+                        </button>
+                        <button id="export-csv-btn" class="btn btn-sm btn-secondary btn-icon" title="Export CSV" type="button">
+                            <i class="fa-solid fa-file-csv"></i>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Search Parameters Drawer -->
+                    <div id="search-parameters-drawer" class="search-parameters-drawer card" style="display:none;">
+                        <div class="drawer-header-row">
+                            <span class="text-xs font-bold text-accent"><i class="fa-solid fa-filter"></i> Search Parameter Scope:</span>
+                            <span id="search-match-count-badge" class="badge badge-accent">180 Contacts</span>
+                        </div>
+                        <div class="params-scope-pill-group">
+                            <button class="param-scope-pill active" data-scope="all" type="button"><i class="fa-solid fa-globe"></i> All Parameters</button>
+                            <button class="param-scope-pill" data-scope="phone" type="button"><i class="fa-solid fa-phone"></i> Phone / Work / WhatsApp</button>
+                            <button class="param-scope-pill" data-scope="name" type="button"><i class="fa-solid fa-user"></i> Name</button>
+                            <button class="param-scope-pill" data-scope="company" type="button"><i class="fa-solid fa-building"></i> Company</button>
+                            <button class="param-scope-pill" data-scope="title" type="button"><i class="fa-solid fa-briefcase"></i> Title</button>
+                            <button class="param-scope-pill" data-scope="email" type="button"><i class="fa-solid fa-envelope"></i> Email</button>
+                            <button class="param-scope-pill" data-scope="address" type="button"><i class="fa-solid fa-location-dot"></i> Address / City</button>
+                            <button class="param-scope-pill" data-scope="notes" type="button"><i class="fa-solid fa-note-sticky"></i> Notes & Remarks</button>
+                            <button class="param-scope-pill" data-scope="tags" type="button"><i class="fa-solid fa-tags"></i> Tags & Stage</button>
+                        </div>
+                        <div class="drawer-filters-row">
+                            <select id="tag-filter" class="filter-dropdown-mini" title="Filter by Tag">
+                                <option value="">🏷️ All Tags</option>
+                                <option value="Client">Client</option>
+                                <option value="VIP">VIP</option>
+                                <option value="Vendor">Vendor</option>
+                                <option value="Partner">Partner</option>
+                                <option value="Investor">Investor</option>
+                            </select>
+                            <select id="rating-filter" class="filter-dropdown-mini" title="Filter by Rating">
+                                <option value="">⭐ All Ratings</option>
+                                <option value="Hot">🔥 Hot</option>
+                                <option value="Warm">⚡ Warm</option>
+                                <option value="Cold">❄️ Cold</option>
+                            </select>
+                            <button id="btn-reset-all-filters" class="btn btn-sm btn-secondary text-xs" type="button" title="Reset all filters">
+                                <i class="fa-solid fa-rotate-left"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CRM Actions & View Mode Switcher Strip -->
+                <div class="crm-command-bar card">
+                    <div class="crm-command-left">
+                        <label class="select-all-toggle" title="Select All Contacts">
+                            <input type="checkbox" id="select-all-contacts" class="custom-checkbox">
+                            <span class="text-xs font-bold">Select All</span>
+                        </label>
+                        <span class="badge badge-accent select-count-pill" id="selected-count-badge">0 Selected</span>
+                    </div>
+
+                    <div class="crm-command-right">
+                        <!-- Company Filter Dropdown -->
+                        <select id="company-filter" class="filter-dropdown-mini" title="Filter by Company">
+                            <option value="">🏢 All Companies</option>
+                        </select>
+                        <select id="user-filter" class="filter-dropdown-mini" title="Filter by User" style="display:none;">
+                            <option value="">👤 All Users</option>
+                        </select>
+
+                        <!-- View Mode Switcher Tabs (Cards, List, Table) -->
+                        <div class="view-mode-pill-group">
+                            <button id="view-mode-grid" class="view-pill active" title="Cards View" type="button">
+                                <i class="fa-solid fa-table-cells-large"></i>
+                                <span>Cards</span>
+                            </button>
+                            <button id="view-mode-list" class="view-pill" title="Compact List View" type="button">
+                                <i class="fa-solid fa-list-ul"></i>
+                                <span>List</span>
+                            </button>
+                            <button id="view-mode-table" class="view-pill" title="CRM Spreadsheet Table View" type="button">
+                                <i class="fa-solid fa-table-columns"></i>
+                                <span>Table</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating / Slide-Down Batch Action Bar (Appears when 1+ contacts selected) -->
+                <div id="bulk-actions-toolbar" class="bulk-actions-floating-bar" style="display:none;">
+                    <div class="bulk-bar-left">
+                        <i class="fa-solid fa-check-double text-accent"></i>
+                        <span class="text-xs font-bold text-white"><span id="bulk-selected-num">0</span> Selected</span>
+                    </div>
+                    <div class="bulk-bar-actions">
+                        <select id="bulk-stage-select" class="bulk-select-dropdown" title="Move Stage">
+                            <option value="">Move Stage...</option>
+                            <option value="Lead">📥 Lead</option>
+                            <option value="Hot">🔥 Hot</option>
+                            <option value="Meeting Scheduled">🤝 Meeting</option>
+                            <option value="Proposal Sent">📜 Proposal</option>
+                            <option value="Closed Won">🏆 Closed</option>
+                        </select>
+                        <button id="bulk-export-vcard-btn" class="btn btn-sm btn-success" title="Export Selected vCards" type="button">
+                            <i class="fa-solid fa-address-card"></i> Export
+                        </button>
+                        <button id="btn-bulk-delete" class="btn btn-sm btn-secondary text-danger" title="Delete Selected" disabled type="button">
+                            <i class="fa-solid fa-trash-can"></i> Delete (<span id="bulk-delete-count">0</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contacts Grid Container -->
+                <div id="contacts-grid" class="contacts-grid mt-2">
+                    <!-- Contacts cards injected via JS -->
+                </div>
+            </section>
+    <!-- ✅ UX UPGRADE: Sticky Bottom Save Contact Dock (slides up after scan completes) -->
+    <div id="sticky-save-dock" style="display:none;" class="sticky-save-dock">
+      <div class="sticky-dock-preview">
+        <div class="dock-contact-avatar" id="dock-avatar">
+          <i class="fa-solid fa-id-card"></i>
+        </div>
+        <div class="dock-contact-info">
+          <div class="dock-contact-name" id="dock-name">Contact Name</div>
+          <div class="dock-contact-meta" id="dock-meta">Company • Phone</div>
+        </div>
+      </div>
+      <div class="dock-quick-chips">
+        <button class="dock-chip" id="dock-chip-phone" onclick="window.dockCopyPhone()" title="Copy Phone Number">
+          <i class="fa-solid fa-phone"></i> Copy Phone
+        </button>
+        <button class="dock-chip" id="dock-chip-email" onclick="window.dockCopyEmail()" title="Copy Email">
+          <i class="fa-solid fa-envelope"></i> Copy Email
+        </button>
+        <button class="dock-chip" id="dock-chip-vcard" onclick="window.dockShareVcard()" title="Share vCard">
+          <i class="fa-solid fa-share-nodes"></i> vCard
+        </button>
+      </div>
+      <button class="dock-save-btn" id="dock-save-btn" onclick="window.dockSaveContact()">
+        <i class="fa-solid fa-floppy-disk"></i>
+        Save Contact
+      </button>
+    </div>
+        </main>
+
+        <!-- SCANNING LOADING OVERLAY -->
+        <div id="loading-overlay" class="overlay" style="display:none;">
+            <div class="spinner-card">
+                <div class="spinner"></div>
+                <h3 id="loading-title">Scanning Business Card...</h3>
+                <p id="loading-desc" class="text-muted">Performing AI Vision OCR & NLP parsing</p>
+            </div>
+        </div>
+
+        <!-- CONTACT EDIT & VERIFICATION MODAL (SLIDE-UP BOTTOM SHEET) -->
+        <dialog id="contact-modal" class="modal bottom-sheet-modal">
+            <div class="modal-content card bottom-sheet-content">
+                <div class="sheet-drag-handle"></div>
+                <div class="modal-header">
+                    <div class="modal-title-wrap">
+                        <h2><i class="fa-solid fa-address-card text-accent"></i> Contact Profile</h2>
+                        <span class="text-xs text-muted">Review & verify AI extraction</span>
+                    </div>
+                    <button class="modal-close" id="modal-close-btn">&times;</button>
+                </div>
+
+                <!-- 1-Tap Quick Action Row -->
+                <div class="quick-actions-bar" id="modal-quick-actions">
+                    <a id="action-whatsapp-btn" href="#" target="_blank" class="action-btn action-whatsapp" title="WhatsApp Chat">
+                        <i class="fa-brands fa-whatsapp"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <a id="action-call-btn" href="#" class="action-btn action-call" title="Call Mobile">
+                        <i class="fa-solid fa-phone"></i>
+                        <span>Call</span>
+                    </a>
+                    <a id="action-email-btn" href="#" class="action-btn action-email" title="Send Email">
+                        <i class="fa-solid fa-envelope"></i>
+                        <span>Email</span>
+                    </a>
+                    <a id="action-website-btn" href="#" target="_blank" class="action-btn action-website" title="Open Website">
+                        <i class="fa-solid fa-globe"></i>
+                        <span>Website</span>
+                    </a>
+                    <a id="action-maps-btn" href="#" target="_blank" class="action-btn action-maps" title="Google Maps">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span>Maps</span>
+                    </a>
+                </div>
+
+                <div class="modal-body">
+                    <div class="contact-preview-layout">
+                        <!-- Scanned Image Thumbnail Preview -->
+                        <div class="preview-image-box" id="preview-image-box">
+                            <img id="scanned-image-preview" src="" alt="Business Card Preview" style="display:none;">
+                            <div id="scanned-text-raw" class="raw-ocr-text" style="display:none;"></div>
+                        </div>
+
+                        <!-- Editable Form -->
+                        <form id="contact-form" class="contact-form">
+                            <input type="hidden" id="contact-id">
+                            
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-user"></i> Full Name</label>
+                                <input type="text" id="field-name" placeholder="Full Name" autocomplete="name" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-6">
+                                    <label><i class="fa-solid fa-briefcase"></i> Job Title</label>
+                                    <input type="text" id="field-title" placeholder="Job Title / Designation" autocomplete="organization-title">
+                                </div>
+                                <div class="form-group col-6">
+                                    <label><i class="fa-solid fa-building"></i> Company</label>
+                                    <input type="text" id="field-company" placeholder="Company Name" autocomplete="organization">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-4">
+                                    <label><i class="fa-solid fa-phone"></i> Mobile</label>
+                                    <input type="tel" id="field-phone" placeholder="+91 98765 43210" autocomplete="tel">
+                                </div>
+                                <div class="form-group col-4">
+                                    <label><i class="fa-solid fa-phone-office"></i> Work Phone</label>
+                                    <input type="tel" id="field-workphone" placeholder="+91-11-23744054" autocomplete="tel">
+                                </div>
+                                <div class="form-group col-4">
+                                    <label><i class="fa-brands fa-whatsapp" style="color:#25D366;"></i> WhatsApp</label>
+                                    <input type="tel" id="field-whatsapp" placeholder="+91 98765 43210" autocomplete="tel">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-6">
+                                    <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+                                    <input type="email" id="field-email" placeholder="name@company.com" autocomplete="email">
+                                </div>
+                                <div class="form-group col-6">
+                                    <label><i class="fa-solid fa-globe"></i> Website</label>
+                                    <input type="text" id="field-website" placeholder="company.com" autocomplete="url">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-location-dot"></i> Office / Business Address</label>
+                                <input type="text" id="field-address" placeholder="Physical Address, City, State, PIN" autocomplete="street-address">
+                            </div>
+
+                            <!-- AI EXTRACTED HANDWRITTEN REMARKS -->
+                            <div class="form-group highlight-box-handwriting">
+                                <div class="highlight-header">
+                                    <label><i class="fa-solid fa-pen-nib"></i> ✍️ Handwritten Remarks (AI Extracted)</label>
+                                    <button type="button" id="copy-handwritten-btn" class="btn-copy-mini" title="Copy Remarks"><i class="fa-solid fa-copy"></i></button>
+                                </div>
+                                <textarea id="field-handwritten-notes" rows="2" placeholder="Any handwritten notes, dates, booth numbers, or pen remarks detected on the card..."></textarea>
+                            </div>
+
+                            <!-- BACK SIDE DETAILS -->
+                            <div class="form-group highlight-box-backside">
+                                <label><i class="fa-solid fa-clone"></i> 📄 Back Side Information (Branches / Services / QR)</label>
+                                <input type="text" id="field-backside-details" placeholder="Branches, certifications, services list, or QR code target..." autocomplete="off">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-4">
+                                    <label><i class="fa-solid fa-chart-line"></i> Stage</label>
+                                    <select id="field-stage" class="form-control">
+                                        <option value="Lead">📥 Lead</option>
+                                        <option value="Contacted">📞 Contacted</option>
+                                        <option value="Meeting Scheduled">🤝 Meeting</option>
+                                        <option value="Proposal Sent">📜 Proposal</option>
+                                        <option value="Closed Won">🏆 Closed Won</option>
+                                        <option value="Lost">❌ Lost</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-4">
+                                    <label><i class="fa-solid fa-fire"></i> Rating</label>
+                                    <select id="field-rating" class="form-control">
+                                        <option value="Hot">🔥 Hot</option>
+                                        <option value="Warm" selected>☀️ Warm</option>
+                                        <option value="Cold">❄️ Cold</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-4">
+                                    <label><i class="fa-solid fa-tag"></i> Category</label>
+                                    <select id="field-tag" class="form-control">
+                                        <option value="Client">Client</option>
+                                        <option value="VIP">VIP</option>
+                                        <option value="Vendor">Vendor</option>
+                                        <option value="Investor">Investor</option>
+                                        <option value="Partner">Partner</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-6">
+                                    <label><i class="fa-solid fa-calendar-check"></i> Next Follow-Up</label>
+                                    <input type="date" id="field-next-followup">
+                                </div>
+                                <div class="form-group col-6">
+                                    <label><i class="fa-brands fa-linkedin"></i> LinkedIn URL</label>
+                                    <input type="url" id="field-linkedin" placeholder="https://linkedin.com/in/profile">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-note-sticky"></i> Notes & Remarks</label>
+                                <textarea id="field-note" rows="2" placeholder="Add meeting notes, deal details, or discussion summaries..."></textarea>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Sticky Bottom Action Footer -->
+                <div class="modal-footer sticky-modal-footer">
+                    <button type="button" id="download-vcard-btn" class="btn btn-success flex-1">
+                        <i class="fa-solid fa-file-vcard"></i> Export vCard
+                    </button>
+                    <button type="button" id="save-contact-btn" class="btn btn-primary flex-1">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Contact
+                    </button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- DUPLICATE DETECTION & SMART MERGE MODAL -->
+        <dialog id="duplicate-merge-modal" class="modal">
+            <div class="modal-content card modal-lg">
+                <div class="modal-header">
+                    <div class="modal-title-wrap">
+                        <h2><i class="fa-solid fa-code-compare text-warning"></i> Duplicate Contact Detected</h2>
+                        <span class="text-xs text-muted">A contact with matching mobile phone, work phone, email, or full name already exists in CRM.</span>
+                    </div>
+                    <button class="modal-close" id="duplicate-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- Match Reason Callout Banner -->
+                    <div id="dup-match-reason-alert" class="dup-match-banner mb-3">
+                        <i class="fa-solid fa-fingerprint text-accent"></i>
+                        <span id="dup-match-reason-text">Matched by: Full Name ("Abhishek Samda")</span>
+                    </div>
+
+                    <div class="duplicate-diff-container">
+                        <!-- Left: Existing Record -->
+                        <div class="diff-card existing-record-card">
+                            <div class="diff-header">
+                                <h3><i class="fa-solid fa-address-book text-muted"></i> Existing Record in CRM</h3>
+                                <span class="badge badge-secondary" id="dup-existing-stage">Lead</span>
+                            </div>
+                            <div class="diff-body" id="dup-existing-details">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Right: Newly Scanned Card -->
+                        <div class="diff-card new-scanned-card">
+                            <div class="diff-header">
+                                <h3><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Scanned Card (New Data)</h3>
+                                <span class="badge badge-accent">New Scan</span>
+                            </div>
+                            <div class="diff-body" id="dup-new-details">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer d-flex flex-column gap-2">
+                    <div class="d-flex justify-content-between align-items-center w-100 flex-wrap gap-2">
+                        <label class="text-xs text-muted d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="checkbox" id="dup-setting-auto-merge-toggle"> <span>Enable silent auto-merge in future (or change in Settings)</span>
+                        </label>
+                        <span class="text-xs text-muted">Please review differences before merging</span>
+                    </div>
+                    <div class="d-flex gap-2 w-100 flex-wrap">
+                        <button type="button" id="btn-discard-duplicate" class="btn btn-secondary flex-1">
+                            <i class="fa-solid fa-xmark"></i> Discard Scan
+                        </button>
+                        <button type="button" id="btn-keep-both" class="btn btn-secondary flex-1">
+                            <i class="fa-solid fa-plus"></i> Save Both as Separate
+                        </button>
+                        <button type="button" id="btn-confirm-merge" class="btn btn-success flex-2">
+                            <i class="fa-solid fa-code-merge"></i> Merge & Update Existing
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- APPLICATION SETTINGS & PREFERENCES DRAWER -->
+        <dialog id="settings-drawer-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-sliders text-accent"></i> App Settings & Preferences</h2>
+                    <button class="modal-close" id="settings-drawer-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- 1. Duplicate Handling Preference -->
+                    <div class="settings-section mb-3">
+                        <h4 class="text-sm font-bold mb-1"><i class="fa-solid fa-code-compare text-warning"></i> Duplicate Detection & Merge</h4>
+                        <p class="text-xs text-muted mb-2">Configure how the system handles scanned cards matching existing contacts.</p>
+                        
+                        <div class="form-group mb-2">
+                            <label class="text-xs">Duplicate Merge Action:</label>
+                            <select id="pref-duplicate-action" class="form-control text-sm">
+                                <option value="popup_ask" selected>🔔 Always Ask in Pop-Up (Side-by-Side Review)</option>
+                                <option value="auto_merge">⚡ Auto-Merge Without Asking (Update Existing)</option>
+                                <option value="always_separate">➕ Always Save as Separate (Never Merge)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-check text-xs">
+                            <label class="d-flex align-items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="pref-match-by-name" checked>
+                                <span>Match by <strong>Full Name</strong> (in addition to Phone & Email)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 2. AI Vision API Key -->
+                    <div class="settings-section mb-3 pt-3 border-top">
+                        <h4 class="text-sm font-bold mb-1"><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Google Gemini Vision AI</h4>
+                        <p class="text-xs text-muted mb-2">Manage your Gemini OCR API key for handwriting & multi-language cards.</p>
+                        <button type="button" id="btn-open-gemini-key-modal" class="btn btn-secondary btn-sm w-100">
+                            <i class="fa-solid fa-key"></i> Configure Gemini API Key
+                        </button>
+                    </div>
+
+                    <!-- 2.5 Webhook Auto-Sync (Zapier / External CRM) -->
+                    <div class="settings-section mb-3 pt-3 border-top">
+                        <h4 class="text-sm font-bold mb-1"><i class="fa-solid fa-cloud-arrow-up text-success"></i> Webhook Auto-Sync</h4>
+                        <p class="text-xs text-muted mb-2">Instantly push scanned leads to Zapier, Make, or custom CRMs.</p>
+                        <div class="form-group mb-0">
+                            <input type="url" id="pref-webhook-url" class="form-control text-sm" placeholder="https://hooks.zapier.com/...">
+                        </div>
+                    </div>
+
+                    <!-- 3. Mobile Camera & LAN Pairing -->
+                    <div class="settings-section pt-3 border-top">
+                        <h4 class="text-sm font-bold mb-1"><i class="fa-solid fa-qrcode text-primary"></i> Mobile LAN Pairing</h4>
+                        <p class="text-xs text-muted mb-2">Open this app on your phone camera over Wi-Fi with secure HTTPS.</p>
+                        <button type="button" id="btn-open-qr-from-settings" class="btn btn-primary btn-sm w-100">
+                            <i class="fa-solid fa-mobile-screen"></i> Show Mobile Pairing QR Code
+                        </button>
+                    </div>
+
+                    <!-- 4. WhatsApp Bot Pairing -->
+                    <div class="settings-section pt-3 border-top mb-2">
+                        <h4 class="text-sm font-bold mb-1"><i class="fa-brands fa-whatsapp text-success"></i> WhatsApp Bot Pairing</h4>
+                        <p class="text-xs text-muted mb-2">Scan this QR to link a WhatsApp number to this server for automated VCF delivery.</p>
+                        <div class="text-center p-2 bg-light rounded mb-2">
+                            <img id="wa-bot-qr-img" src="" alt="WhatsApp QR Code" style="max-width: 150px; display: none; margin: 0 auto;">
+                            <div id="wa-bot-status" class="text-xs font-bold text-muted mt-2">Checking status...</div>
+                        </div>
+                        <button type="button" id="btn-refresh-wa-qr" class="btn btn-secondary btn-sm w-100 mb-1">
+                            <i class="fa-solid fa-arrows-rotate"></i> Refresh QR Code
+                        </button>
+                        <button type="button" id="btn-logout-wa" class="btn btn-danger btn-sm w-100" style="display: none;">
+                            <i class="fa-solid fa-right-from-bracket"></i> Unlink WhatsApp Bot
+                        </button>
+                    </div>
+
+                    <!-- 5. Quick Access Utilities -->
+                    <div class="settings-section pt-3 border-top mb-2">
+                        <h4 class="text-sm font-bold mb-2"><i class="fa-solid fa-toolbox text-accent"></i> Quick Access</h4>
+                        <div class="d-flex flex-column gap-2">
+                            <!-- Admin Panel -->
+                            <button id="admin-panel-btn" class="btn btn-sm w-100" style="background: var(--warning-subtle); color: var(--warning-color); border: 1px solid var(--badge-peach-border); justify-content: flex-start; gap: 10px;" title="Admin & SuperAdmin Control Panel">
+                                <i class="fa-solid fa-user-shield"></i> Admin & Permissions
+                            </button>
+                            <!-- Mobile Pairing QR -->
+                            <button id="qr-modal-btn" class="btn btn-sm btn-secondary w-100" style="justify-content: flex-start; gap: 10px;" title="Open on Mobile Phone (Scan QR)">
+                                <i class="fa-solid fa-qrcode text-accent"></i> Open on Mobile Phone
+                            </button>
+                            <!-- Trial Review Mode -->
+                            <button id="trial-review-toggle-btn" class="btn btn-sm btn-secondary w-100" style="justify-content: flex-start; gap: 10px;" title="Toggle Screen Review Mode">
+                                <i class="fa-solid fa-comment-dots" style="color: var(--warning-color);"></i> Screen Review Mode
+                            </button>
+                            <!-- Theme Toggle -->
+                            <button type="button" id="theme-toggle-btn" class="btn btn-sm btn-secondary w-100" style="justify-content: flex-start; gap: 10px;">
+                                <i class="fa-solid fa-circle-half-stroke text-accent"></i> Toggle Dark / Light Mode
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btn-save-settings" class="btn btn-success w-100">
+                        <i class="fa-solid fa-check"></i> Save Preferences
+                    </button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- MULTI-CARD PHOTO SCAN MODAL -->
+        <dialog id="multi-card-modal" class="modal">
+            <div class="modal-content card modal-lg">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-layer-group"></i> Multi-Card Photo Scan Results</h2>
+                    <button class="modal-close" id="multi-card-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <p class="text-muted text-sm mb-0">Detected <strong id="multi-card-count-badge" class="badge badge-accent">0 Cards</strong> in a single photo!</p>
+                        <div class="d-flex gap-2">
+                            <button id="multi-card-save-all-btn" class="btn btn-success">
+                                <i class="fa-solid fa-floppy-disk"></i> Save All Extracted Contacts
+                            </button>
+                            <button id="multi-card-export-csv-btn" class="btn btn-secondary">
+                                <i class="fa-solid fa-file-csv"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div id="multi-card-list" class="bulk-items-grid">
+                        <!-- Injected multi-card items -->
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- GEMINI AI KEY SETTINGS MODAL -->
+        <dialog id="ai-key-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-wand-magic-sparkles"></i> Google Gemini 2.5 Flash Vision AI</h2>
+                    <button class="modal-close" id="ai-key-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted text-sm mb-3">Paste your Gemini API Key below to enable 100% human-grade multimodal AI visual card extraction:</p>
+                    
+                    <div class="form-group">
+                        <label for="input-gemini-key"><i class="fa-solid fa-key"></i> Gemini API Key:</label>
+                        <input type="password" id="input-gemini-key" placeholder="AIzaSy..." class="form-control mt-1">
+                    </div>
+
+                    <div id="ai-key-status-msg" class="mt-2 text-sm"></div>
+
+                    <div class="modal-footer mt-3 p-0">
+                        <button type="button" id="save-gemini-key-btn" class="btn btn-primary w-100">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Gemini API Key
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- SHARE APP LINK MODAL -->
+        <dialog id="share-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-share-nodes"></i> Share Business Card Scanner</h2>
+                    <button class="modal-close" id="share-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="mb-2">Share this web app link with anyone on Wi-Fi so they can scan & save contacts directly on their own phone!</p>
+                    
+                    <div class="lan-url-box my-3">
+                        <span id="share-link-text">http://192.168.31.102:3000</span>
+                        <button id="copy-share-link-btn" class="btn btn-primary btn-sm" title="Copy Link">
+                            <i class="fa-solid fa-copy"></i> Copy Link
+                        </button>
+                    </div>
+
+                    <div class="share-actions-grid mt-3">
+                        <button id="whatsapp-share-btn" class="btn btn-success w-100">
+                            <i class="fa-brands fa-whatsapp"></i> Share via WhatsApp
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- MOBILE PAIRING QR CODE MODAL -->
+        <dialog id="qr-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-mobile-screen-button"></i> Mobile Access & QR Pairing</h2>
+                    <button class="modal-close" id="qr-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="text-sm mb-2 text-muted">Scan this QR code with your mobile phone camera or copy the link below:</p>
+                    
+                    <!-- Network IP Interface Selector -->
+                    <div class="form-group my-2 text-left">
+                        <label for="ip-select" class="text-xs font-semibold text-muted mb-1"><i class="fa-solid fa-network-wired"></i> Select Connection Method:</label>
+                        <select id="ip-select" class="ip-select-dropdown"></select>
+                    </div>
+
+                    <div class="qr-container my-2">
+                        <img id="qr-code-img" src="" alt="Pairing QR Code">
+                    </div>
+                    <div class="lan-url-box">
+                        <span id="lan-url-text">http://127.0.0.1:3000</span>
+                        <button id="copy-url-btn" class="btn btn-secondary btn-sm" title="Copy URL">
+                            <i class="fa-solid fa-copy"></i>
+                        </button>
+                    </div>
+                    <p id="qr-network-hint" class="text-muted mt-2 text-xs"><i class="fa-solid fa-cloud-bolt text-success"></i> Accessible anywhere on mobile 4G/5G or Wi-Fi.</p>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- INTERACTIVE IMAGE CROPPER & ENHANCEMENT MODAL -->
+        <dialog id="crop-modal" class="modal crop-dialog">
+            <div class="modal-content card crop-modal-card">
+                <div class="modal-header crop-modal-header">
+                    <div class="crop-header-left">
+                        <h2><i class="fa-solid fa-crop-simple"></i> Crop & Adjust Card</h2>
+                        <span class="crop-badge-side" id="crop-side-indicator">Front Side</span>
+                    </div>
+                    <button class="modal-close" id="crop-modal-close-btn" type="button" aria-label="Close Crop Modal">&times;</button>
+                </div>
+                <div class="modal-body crop-modal-body">
+                    <div class="cropper-container-box">
+                        <img id="crop-image-target" src="" alt="Crop Target Image">
+                        <div id="cropper-loading-overlay" class="cropper-loading-overlay" style="display:none;">
+                            <div class="spinner-border"></div>
+                            <span>Preparing image...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer cropper-toolbar">
+                    <div class="tool-btn-group">
+                        <button type="button" id="crop-rotate-left" class="btn btn-secondary btn-icon" title="Rotate 90° Left">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                        <button type="button" id="crop-rotate-right" class="btn btn-secondary btn-icon" title="Rotate 90° Right">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                        <button type="button" id="crop-reset" class="btn btn-secondary btn-icon" title="Reset Frame">
+                            <i class="fa-solid fa-arrow-rotate-left"></i>
+                        </button>
+                    </div>
+                    <div class="crop-action-group">
+                        <button type="button" id="crop-skip-btn" class="btn btn-secondary btn-direct-scan" title="Scan entire photo directly without crop">
+                            <i class="fa-solid fa-bolt"></i> Direct Scan
+                        </button>
+                        <button type="button" id="crop-process-btn" class="btn btn-primary btn-crop-scan">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Crop & Scan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- AUTHENTICATION SIGN IN / REGISTER MODAL -->
+        <dialog id="auth-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-circle-user"></i> User Account Access</h2>
+                    <button class="modal-close" id="auth-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- SIGN IN FORM -->
+                    <form id="login-form">
+                        <div class="form-group mb-2">
+                            <label><i class="fa-solid fa-user"></i> Username / Email</label>
+                            <input type="text" id="login-email" placeholder="test user or admin" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label><i class="fa-solid fa-lock"></i> Password</label>
+                            <input type="password" id="login-password" placeholder="123456 or admin@123" required>
+                        </div>
+                        <input type="hidden" id="login-org-code" value="EZCARDS">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                        </button>
+                        
+                        <!-- QUICK 1-TAP LOGIN FOR TESTING & ADMIN ACCESS -->
+                        <div class="quick-demo-accounts mt-3 pt-3" style="border-top:1px dashed var(--border-color);">
+                            <p class="text-xs text-muted mb-2"><strong>⚡ 1-Tap Role Login:</strong></p>
+                            <div class="d-flex flex-column gap-2">
+                                <button type="button" class="btn btn-secondary btn-sm text-left quick-login-btn" data-email="superadmin" data-pass="superadmin123" data-org="GLOBAL" style="justify-content:flex-start; border-color: rgba(168,85,247,0.5);">
+                                    👑 <strong>Super Admin</strong> &nbsp;<span class="text-xs text-muted">(superadmin | pass: superadmin123)</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm text-left quick-login-btn" data-email="admin" data-pass="admin@123" data-org="EZCARDS" style="justify-content:flex-start; border-color: rgba(59,130,246,0.5);">
+                                    🏢 <strong>Admin</strong> &nbsp;<span class="text-xs text-muted">(admin | pass: admin@123)</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm text-left quick-login-btn" data-email="test user" data-pass="123456" data-org="EZCARDS" style="justify-content:flex-start; border-color: rgba(16,185,129,0.5);">
+                                    👤 <strong>Test User</strong> &nbsp;<span class="text-xs text-muted">(test user | pass: 123456)</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- ADMIN CONTROL PANEL MODAL -->
+        <dialog id="admin-modal" class="modal">
+            <div class="modal-content card modal-lg">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-user-shield"></i> Admin & SuperAdmin Control Panel</h2>
+                    <button class="modal-close" id="admin-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <p class="text-muted text-sm mb-0">System User Management, Role Mapping & Data Consolidation</p>
+                    </div>
+
+                    <!-- CREATE USER / ADMIN SECTION -->
+                    <div class="card p-3 mb-4 bg-secondary">
+                        <h4 class="mb-2"><i class="fa-solid fa-user-plus"></i> Provision New User / Admin Account</h4>
+                        <form id="admin-create-user-form" class="form-row">
+                            <div class="form-group col-3">
+                                <label class="text-xs">Full Name</label>
+                                <input type="text" id="admin-new-name" class="form-control" placeholder="Name" required>
+                            </div>
+                            <div class="form-group col-3">
+                                <label class="text-xs">Email Address</label>
+                                <input type="email" id="admin-new-email" class="form-control" placeholder="Email" required>
+                            </div>
+                            <div class="form-group col-2">
+                                <label class="text-xs">Mobile Number</label>
+                                <input type="tel" id="admin-new-mobile" class="form-control" placeholder="Mobile">
+                            </div>
+                            <div class="form-group col-2">
+                                <label class="text-xs">Role</label>
+                                <select id="admin-new-role" class="form-control">
+                                    <option value="user">User</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="superadmin">SuperAdmin</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-2">
+                                <label class="text-xs">Password</label>
+                                <input type="password" id="admin-new-pass" class="form-control" placeholder="Password" required>
+                            </div>
+                            <div class="form-group col-12 mt-2">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fa-solid fa-check"></i> Provision Account
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- ACTIVE SYSTEM USERS LIST -->
+                    <div class="table-responsive">
+                        <table class="table table-hover w-100 text-sm">
+                            <thead>
+                                <tr>
+                                    <th>User Name</th>
+                                    <th>Email / Mobile</th>
+                                    <th>Role</th>
+                                    <th>Assigned Admin</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-list">
+                                <!-- Injected users -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- SUPERADMIN SPECIFIC DATA MERGE & PURGE TOOLS -->
+                    <div id="superadmin-data-tools" class="mt-4 pt-3 border-top" style="display:none;">
+                        <h4 class="text-warning mb-2"><i class="fa-solid fa-shield-cat"></i> SuperAdmin Data Consolidation & Governance</h4>
+                        <div class="form-row align-items-end mb-3">
+                            <div class="form-group col-5">
+                                <label class="text-xs">Source User (Transfer From)</label>
+                                <select id="merge-source-user" class="form-control"></select>
+                            </div>
+                            <div class="form-group col-5">
+                                <label class="text-xs">Target User (Transfer To)</label>
+                                <select id="merge-target-user" class="form-control"></select>
+                            </div>
+                            <div class="form-group col-2">
+                                <button id="btn-merge-data" class="btn btn-warning w-100">
+                                    <i class="fa-solid fa-right-left"></i> Merge Data
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-row align-items-end">
+                            <div class="form-group col-8">
+                                <label class="text-xs">Select User to Purge All Contacts</label>
+                                <select id="purge-user-select" class="form-control"></select>
+                            </div>
+                            <div class="form-group col-4">
+                                <button id="btn-purge-data" class="btn btn-secondary w-100 text-danger" style="border-color:var(--danger-color);">
+                                    <i class="fa-solid fa-trash-can"></i> Purge User Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- SLEEK MOBILE FLOATING BOTTOM DOCK BAR -->
+        <nav class="mobile-bottom-dock">
+            <button class="dock-item tab-btn active" data-tab="camera-tab">
+                <i class="fa-solid fa-camera"></i>
+                <span>Scan</span>
+            </button>
+            <button class="dock-item tab-btn" data-tab="upload-tab">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Upload</span>
+            </button>
+            <button class="dock-item tab-btn" data-tab="contacts-tab">
+                <i class="fa-solid fa-address-book"></i>
+                <span>Contacts</span>
+            </button>
+            <button class="dock-item" id="mobile-dock-settings-btn" title="Settings & Hub">
+                <i class="fa-solid fa-gear"></i>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- ACCOUNT HUB & QUICK TOOLS DRAWER -->
+        <dialog id="account-hub-modal" class="modal drawer-modal">
+            <div class="modal-content card drawer-content">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-sliders text-accent"></i> Settings & Hub</h2>
+                    <button class="modal-close" id="account-hub-close-btn">&times;</button>
+                </div>
+                <div class="modal-body drawer-body">
+                    <!-- User Account / Sign In Status -->
+                    <div class="drawer-section card p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-circle-user fa-2x text-accent"></i>
+                                <div>
+                                    <h4 id="drawer-user-name" class="text-sm font-bold mb-0">Local Guest</h4>
+                                    <span id="drawer-user-role" class="badge badge-accent text-xs">Offline Storage</span>
+                                </div>
+                            </div>
+                            <button id="drawer-user-auth-btn" class="btn btn-primary btn-sm">
+                                <span id="drawer-user-auth-btn-text">Sign In</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Tools Grid -->
+                    <div class="drawer-grid mb-3">
+                        <button id="ai-key-btn" class="btn btn-secondary drawer-tile">
+                            <i class="fa-solid fa-wand-magic-sparkles text-accent"></i>
+                            <span>Gemini AI Key</span>
+                        </button>
+                        <button id="pro-tips-btn" class="btn btn-secondary drawer-tile">
+                            <i class="fa-solid fa-circle-question text-info"></i>
+                            <span>Scanner Tips</span>
+                        </button>
+                        <button id="admin-panel-btn" class="btn btn-secondary drawer-tile" style="display:none;">
+                            <i class="fa-solid fa-user-shield text-warning"></i>
+                            <span>Admin Panel</span>
+                        </button>
+                        <button id="install-pwa-btn" class="btn btn-accent drawer-tile" style="display:none;">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                            <span>Install App</span>
+                        </button>
+                    </div>
+
+                    <!-- Theme Toggle Option -->
+                    <div class="drawer-row card p-3 mb-3 d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-circle-half-stroke text-accent"></i>
+                            <span class="text-sm font-semibold">Display Theme</span>
+                        </div>
+                        <button id="theme-toggle-btn" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-moon"></i> <span id="theme-label">Dark</span>
+                        </button>
+                    </div>
+
+                    <!-- Intellectual Property & License Notice -->
+                    <div class="drawer-section card p-3 bg-secondary text-xs text-muted" style="line-height:1.6;">
+                        <h5 class="text-white font-semibold mb-1"><i class="fa-solid fa-shield-halved text-accent"></i> Software License</h5>
+                        <p class="mb-1"><strong>EZ Business Card Scanner</strong> &bull; Developed & Owned by <strong>Chandrakant Sathwara</strong></p>
+                        <p class="mb-1">© 2026 All Rights Reserved | Proprietary Software</p>
+                        <p class="mb-0">Licensing: <a href="mailto:chandrakantsathwara@gmail.com" style="color:var(--accent-color);">chandrakantsathwara@gmail.com</a> (<span id="footer-days-left">Active</span>)</p>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- TIME-LOCK LICENSE EXPIRED MODAL -->
+        <dialog id="license-expired-modal" class="modal">
+            <div class="modal-content card modal-sm text-center">
+                <i class="fa-solid fa-lock text-warning" style="font-size:3rem;"></i>
+                <h2 class="mt-3">🔒 Pilot Evaluation Expired</h2>
+                <p class="text-muted text-sm mt-2">
+                    This evaluation copy of <strong>EZ Business Card Scanner</strong> has reached its trial expiration date.
+                </p>
+                <div class="card p-3 my-3 bg-secondary text-left text-xs" style="line-height:1.6;">
+                    <div><strong>Developer / Owner:</strong> <span id="exp-owner-name">Chandrakant Sathwara</span></div>
+                    <div><strong>License Type:</strong> Pilot Evaluation Trial</div>
+                    <div><strong>Expiry Date:</strong> <span id="exp-owner-date">2026-09-30</span></div>
+                    <div><strong>Contact Email:</strong> <span id="exp-owner-email">chandrakantsathwara@gmail.com</span></div>
+                </div>
+                <p class="text-xs text-muted mb-3">To extend your evaluation period or deploy a permanent server instance, please contact the software owner.</p>
+                <a href="mailto:chandrakantsathwara@gmail.com" class="btn btn-primary w-100">
+                    <i class="fa-solid fa-envelope"></i> Contact Owner to Renew / Unlock
+                </a>
+            </div>
+        </dialog>
+
+        <!-- PRO TIPS GUIDANCE MODAL -->
+        <dialog id="pro-tips-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Scanner Pro Tips</h2>
+                    <button class="modal-close" id="pro-tips-modal-close-btn">&times;</button>
+                </div>
+                <div class="modal-body text-sm" style="line-height:1.6;">
+                    <h4><i class="fa-solid fa-camera-retro"></i> Phone Camera Quality:</h4>
+                    <ul class="text-muted my-2 pl-3">
+                        <li><strong>Document Mode:</strong> On OnePlus, Samsung, or iPhone, use <em>Text / Document Mode</em> in your phone camera app for optimal contrast.</li>
+                        <li><strong>Multi-Card Sheet:</strong> You can place 5-15 cards on a table and take 1 single photo — Gemini AI will extract all of them!</li>
+                        <li><strong>Cropping:</strong> Use the drag cropper to frame edges tightly if a single card photo has heavy background shadows.</li>
+                    </ul>
+
+                    <h4 class="mt-3"><i class="fa-solid fa-link"></i> Supported Link Formats:</h4>
+                    <ul class="text-muted my-2 pl-3">
+                        <li><strong>Image URLs:</strong> Links ending in `.jpg`, `.png`, `.webp`.</li>
+                        <li><strong>Digital Cards / Websites:</strong> Company bio pages or digital profile URLs.</li>
+                    </ul>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- IN-APP TRIAL REVIEW FLOATING TOOLBAR -->
+        <div id="trial-review-bar" class="trial-review-bar" style="display:none;">
+            <div class="review-bar-content">
+                <span class="review-bar-badge"><i class="fa-solid fa-pen-ruler"></i> Review Mode</span>
+                <span class="review-bar-hint">Tap any element to highlight & comment</span>
+                <button type="button" id="review-view-notes-btn" class="btn btn-sm btn-glass">
+                    <i class="fa-solid fa-list-check"></i> Notes (<span id="review-notes-count">0</span>)
+                </button>
+                <button type="button" id="review-close-mode-btn" class="btn btn-sm btn-icon" title="Exit Review Mode">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- TRIAL REVIEW NOTES LIST MODAL -->
+        <dialog id="trial-review-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-list-check text-warning"></i> Screen Review Notes</h2>
+                    <button class="modal-close" id="trial-review-modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-sm text-muted mb-2">All comments and highlighted items marked during your trial:</p>
+                    <div id="trial-review-list" class="trial-review-list" style="max-height: 350px; overflow-y: auto;"></div>
+                </div>
+                <div class="modal-footer d-flex justify-between gap-2">
+                    <button type="button" id="trial-review-clear-btn" class="btn btn-secondary btn-sm">Clear All</button>
+                    <button type="button" id="trial-review-copy-btn" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-copy"></i> Copy Checklist for Antigravity
+                    </button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- IN-APP ELEMENT COMMENT PROMPT MODAL -->
+        <dialog id="trial-comment-prompt-modal" class="modal">
+            <div class="modal-content card modal-sm">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-comment-dots" style="color: #6366f1;"></i> Add Note on Item</h2>
+                    <button class="modal-close" id="trial-prompt-modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p id="trial-prompt-element-name" class="text-xs font-mono text-muted mb-2"></p>
+                    <div class="form-group mb-2">
+                        <label class="form-label text-xs">Category:</label>
+                        <select id="trial-prompt-category" class="form-input">
+                            <option value="Bug">🐛 Bug / Defect</option>
+                            <option value="Layout">🎨 Layout / Spacing</option>
+                            <option value="Text">✏️ Text / Label</option>
+                            <option value="Feature">💡 Feature Change</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="form-label text-xs">What needs correction or updating?</label>
+                        <textarea id="trial-prompt-comment" class="form-input" rows="3" placeholder="Describe what should be changed..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer d-flex justify-end gap-2">
+                    <button type="button" id="trial-prompt-cancel-btn" class="btn btn-secondary btn-sm">Cancel</button>
+                    <button type="button" id="trial-prompt-save-btn" class="btn btn-primary btn-sm">Save Note</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- USER RIGHTS & PROPRIETARY DISCLAIMER (Shiva's Blessings) -->
+        <footer class="app-rights-footer text-center py-4 px-3 border-t mt-6" style="border-color: rgba(255,255,255,0.08); font-size: 11px; color: #94a3b8; background: rgba(15,23,42,0.6); backdrop-filter: blur(8px); border-radius: 12px; margin-top: 24px; margin-bottom: 70px;">
+            <div style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; letter-spacing: 0.5px;">
+                <span>🕉️</span>
+                <span>User Rights & Proprietary Notice — <strong style="color: #60a5fa;">Shiva's Blessings</strong></span>
+            </div>
+            <p style="margin: 0; line-height: 1.5; font-size: 10.5px; color: #64748b; max-width: 600px; margin-inline: auto;">
+                All intellectual property, system architecture, proprietary workflows, algorithms, and source code are registered and protected under the name of <strong>Shiva's Blessings</strong>. This application is provisioned strictly for authorized evaluation and pilot testing under granted link validity. Unauthorized reproduction, extraction, redistribution, or reverse engineering is strictly prohibited.
+            </p>
+            <div style="margin-top: 6px; font-size: 9.5px; color: #475569; font-family: monospace;">
+                © 2026 Shiva's Blessings • All Rights Reserved • Licensed for Pilot Testing
+            </div>
+        </footer>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="js/camera.js?v=3.9"></script>
+    <script src="js/urlScanner.js?v=3.9"></script>
+    <script src="js/app.js?v=3.9"></script>
+    <script src="/trial-reviewer.js?v=20260928"></script>
+</body>
+</html>

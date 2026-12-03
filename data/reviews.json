@@ -1,0 +1,54 @@
+[
+  {
+    "id": "rev-1789388079335",
+    "appId": "business-card-scanner",
+    "appName": "AI Business Card Scanner",
+    "user": {
+      "name": "Guest Tester",
+      "email": "",
+      "role": "tester"
+    },
+    "author": "Guest Tester (tester)",
+    "element": "Capture Camera Button",
+    "selector": null,
+    "category": "UI/UX",
+    "comment": "The OCR is very fast! Could you please make the flash toggle button bigger for night cards?",
+    "screenshot": null,
+    "screen": "Mobile (390x844)",
+    "port": "3000",
+    "url": "http://localhost:3000",
+    "ip": "127.0.0.1",
+    "telemetry": {
+      "viewport": "390x844",
+      "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 Mobile Safari/537.36"
+    },
+    "status": "OPEN",
+    "createdAt": "2026-09-14T12:14:39.335Z"
+  },
+  {
+    "id": "rev-1789387573072",
+    "appId": "business-card-scanner",
+    "appName": "AI Business Card Scanner",
+    "user": {
+      "name": "Test User (Mobile PWA)",
+      "email": "",
+      "role": "tester"
+    },
+    "author": "Test User (Mobile PWA) (tester)",
+    "element": "Camera Scan Button",
+    "selector": null,
+    "category": "Suggestion",
+    "comment": "Testing review submission from mobile device! Testing link validity is active.",
+    "screenshot": null,
+    "screen": "Mobile (390x844)",
+    "port": "3000",
+    "url": "https://ezcards.duckdns.org",
+    "ip": "127.0.0.1",
+    "telemetry": {
+      "userAgent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-IN) WindowsPowerShell/5.1.29648.1000",
+      "viewport": "Mobile (390x844)"
+    },
+    "status": "OPEN",
+    "createdAt": "2026-09-14T12:06:13.073Z"
+  }
+]

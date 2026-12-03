@@ -1,0 +1,83 @@
+[
+  {
+    "id": "usr_superadmin",
+    "name": "Chandrakant Sathwara (Super Admin)",
+    "email": "chandrakantsathwara@gmail.com",
+    "passwordHash": "66b46d6813fab1de280f2c71f7f2049fc81790de79e9fb82e1fe680a2e776aa3a0cdd42ab0708e27689c231fa713d669973a286ead5885e9b074a3175b12f343",
+    "role": "superadmin",
+    "adminId": null,
+    "status": "active",
+    "createdAt": "2026-08-29T09:22:42.106Z",
+    "orgCode": "GLOBAL"
+  },
+  {
+    "id": "usr_admin",
+    "name": "System Admin",
+    "email": "admin@scanner.local",
+    "passwordHash": "281c591397826b2bfd9086bb07f36972bfb5c6d9e247ec09e0fa14541c1039927755d19073d889909e76d35450c39080b36f8763f3b44bb40aa1f8e31c4a2998",
+    "role": "admin",
+    "status": "active",
+    "createdAt": "2026-08-29T08:57:31.819Z",
+    "adminId": "usr_superadmin"
+  },
+  {
+    "id": "usr_demo",
+    "name": "Demo User",
+    "email": "user@scanner.local",
+    "passwordHash": "f8acaa3d1771b38155d80e2f27ef718105e6a9440b3cfd801c42b8158fd58bba3e63c17dc023c9ac938d7886e28f7bc2c79a2850bc0facc82111ebbb1a68686e",
+    "role": "user",
+    "status": "active",
+    "createdAt": "2026-08-29T08:57:31.820Z",
+    "adminId": "usr_admin"
+  },
+  {
+    "id": "usr_1788249280053_bdm7c",
+    "name": "Sanjeev",
+    "email": "gm@theneemaya.com",
+    "mobile": "",
+    "passwordHash": "020d10ee0a26113d675d643a499f67f1f8463b4da90878456290768623b91fe63376dfe11bf152d1733d73e6b3eb578a849fda944210039b944be8d101978fd4",
+    "role": "user",
+    "adminId": "usr_admin",
+    "status": "active",
+    "createdAt": "2026-09-01T07:54:40.097Z"
+  },
+  {
+    "id": "usr_admin_neemaya",
+    "name": "Neemaya Hospitality Admin",
+    "email": "admin@neemaya.local",
+    "mobile": "+91-9000000001",
+    "passwordHash": "e030fa9cc7f0e21ce27dea2db5eb9ea1331fc2dfad83596bdd4303881a76b40368096749a00b4e7ffa52bef5214f4cf3db5fb8a44f6f9f8d644590ffa421b7b1",
+    "role": "admin",
+    "adminId": "usr_superadmin",
+    "orgId": "org_neemaya",
+    "orgCode": "NEEMAYA",
+    "status": "active",
+    "createdAt": "2026-09-09T04:43:46.811Z"
+  },
+  {
+    "id": "usr_user_neemaya",
+    "name": "Neemaya Field Staff",
+    "email": "user@neemaya.local",
+    "mobile": "+91-9000000002",
+    "passwordHash": "f8acaa3d1771b38155d80e2f27ef718105e6a9440b3cfd801c42b8158fd58bba3e63c17dc023c9ac938d7886e28f7bc2c79a2850bc0facc82111ebbb1a68686e",
+    "role": "user",
+    "adminId": "usr_admin_neemaya",
+    "orgId": "org_neemaya",
+    "orgCode": "NEEMAYA",
+    "status": "active",
+    "createdAt": "2026-09-09T04:43:46.811Z"
+  },
+  {
+    "id": "usr_test_user",
+    "name": "Test User",
+    "email": "testuser@ezcards.local",
+    "mobile": "+91-9876543210",
+    "passwordHash": "020d10ee0a26113d675d643a499f67f1f8463b4da90878456290768623b91fe63376dfe11bf152d1733d73e6b3eb578a849fda944210039b944be8d101978fd4",
+    "role": "user",
+    "adminId": "usr_admin",
+    "orgId": "org_ezcards",
+    "orgCode": "EZCARDS",
+    "status": "active",
+    "createdAt": "2026-09-14T11:34:58.131Z"
+  }
+]

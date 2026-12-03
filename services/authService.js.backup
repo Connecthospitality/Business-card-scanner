@@ -1,0 +1,447 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const dataDir = path.join(__dirname, '..', 'data');
+const usersFile = path.join(dataDir, 'users.json');
+const sessionsFile = path.join(dataDir, 'sessions.json');
+const contactsFile = path.join(dataDir, 'contacts.json');
+
+if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+}
+
+function hashPassword(password) {
+    const salt = 'ez_card_scanner_salt_2026';
+    return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+const orgsFile = path.join(dataDir, 'organizations.json');
+
+function ensureDefaultOrgsExist() {
+    let orgs = [];
+    if (fs.existsSync(orgsFile)) {
+        try {
+            orgs = JSON.parse(fs.readFileSync(orgsFile, 'utf-8'));
+        } catch (e) {
+            orgs = [];
+        }
+    }
+
+    let updated = false;
+
+    // 1. Neemaya Hospitality Group
+    if (!orgs.some(o => o.code === 'NEEMAYA')) {
+        orgs.push({
+            id: 'org_neemaya',
+            name: 'Neemaya Hospitality Group',
+            code: 'NEEMAYA',
+            status: 'active',
+            createdAt: new Date().toISOString()
+        });
+        updated = true;
+    }
+
+    // 2. EZCards Corporate
+    if (!orgs.some(o => o.code === 'EZCARDS')) {
+        orgs.push({
+            id: 'org_ezcards',
+            name: 'EZCards Enterprise',
+            code: 'EZCARDS',
+            status: 'active',
+            createdAt: new Date().toISOString()
+        });
+        updated = true;
+    }
+
+    if (updated || !fs.existsSync(orgsFile)) {
+        fs.writeFileSync(orgsFile, JSON.stringify(orgs, null, 2), 'utf-8');
+    }
+}
+
+// Run on module load
+ensureDefaultOrgsExist();
+
+let users = [];
+if (fs.existsSync(usersFile)) {
+    try {
+        users = JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
+    } catch (e) {
+        users = [];
+    }
+}
+
+const defaultSuperAdminHash = hashPassword('superadmin123');
+const defaultAdminHash = hashPassword('admin123');
+const defaultUserHash = hashPassword('user123');
+const defaultTestUserHash = hashPassword('123456');
+const defaultTestAdminHash = hashPassword('admin@123');
+
+let updated = false;
+
+// Default Test User (User: test user / Password: 123456)
+let testUser = users.find(u => u.email === 'testuser@ezcards.local' || u.id === 'usr_test_user');
+if (!testUser) {
+    testUser = {
+        id: 'usr_test_user',
+        name: 'Test User',
+        email: 'testuser@ezcards.local',
+        mobile: '+91-9876543210',
+        passwordHash: defaultTestUserHash,
+        role: 'user',
+        adminId: 'usr_admin',
+        orgId: 'org_ezcards',
+        orgCode: 'EZCARDS',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(testUser);
+    updated = true;
+} else {
+    testUser.passwordHash = defaultTestUserHash;
+    updated = true;
+}
+
+// Default Test Admin (Admin: admin / Password: admin@123)
+let testAdmin = users.find(u => u.email === 'admin@ezcards.local' || u.id === 'usr_admin');
+if (!testAdmin) {
+    testAdmin = {
+        id: 'usr_admin',
+        name: 'Test Admin',
+        email: 'admin@ezcards.local',
+        mobile: '+91-9876543211',
+        passwordHash: defaultTestAdminHash,
+        role: 'admin',
+        adminId: null,
+        orgId: 'org_ezcards',
+        orgCode: 'EZCARDS',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(testAdmin);
+    updated = true;
+} else {
+    testAdmin.passwordHash = defaultTestAdminHash;
+    testAdmin.role = 'admin';
+    updated = true;
+}
+
+// 1. Ensure SuperAdmin (Chandrakant Sathwara - Global Access)
+let superAdmin = users.find(u => u.email === 'chandrakantsathwara@gmail.com' || u.role === 'superadmin');
+if (!superAdmin) {
+    superAdmin = {
+        id: 'usr_superadmin',
+        name: 'Chandrakant Sathwara (Super Admin)',
+        email: 'chandrakantsathwara@gmail.com',
+        mobile: '+91-9876543212',
+        passwordHash: defaultSuperAdminHash,
+        role: 'superadmin',
+        adminId: null,
+        orgId: 'org_neemaya',
+        orgCode: 'NEEMAYA',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(superAdmin);
+    updated = true;
+} else {
+    superAdmin.passwordHash = defaultSuperAdminHash;
+    superAdmin.role = 'superadmin';
+    updated = true;
+}
+
+// 2. Ensure Org Admin (Neemaya)
+let neemayaAdmin = users.find(u => u.email === 'admin@neemaya.local' || u.id === 'usr_admin_neemaya');
+if (!neemayaAdmin) {
+    neemayaAdmin = {
+        id: 'usr_admin_neemaya',
+        name: 'Neemaya Hospitality Admin',
+        email: 'admin@neemaya.local',
+        mobile: '+91-9000000001',
+        passwordHash: defaultAdminHash,
+        role: 'admin',
+        adminId: 'usr_superadmin',
+        orgId: 'org_neemaya',
+        orgCode: 'NEEMAYA',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(neemayaAdmin);
+    updated = true;
+} else {
+    neemayaAdmin.passwordHash = defaultAdminHash;
+    neemayaAdmin.role = 'admin';
+    neemayaAdmin.adminId = 'usr_superadmin';
+    updated = true;
+}
+
+// 3. Ensure Org User (Neemaya)
+let neemayaUser = users.find(u => u.email === 'user@neemaya.local');
+if (!neemayaUser) {
+    neemayaUser = {
+        id: 'usr_user_neemaya',
+        name: 'Neemaya Field Staff',
+        email: 'user@neemaya.local',
+        mobile: '+91-9000000002',
+        passwordHash: defaultUserHash,
+        role: 'user',
+        adminId: 'usr_admin_neemaya',
+        orgId: 'org_neemaya',
+        orgCode: 'NEEMAYA',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(neemayaUser);
+    updated = true;
+} else {
+    neemayaUser.passwordHash = defaultUserHash;
+    updated = true;
+}
+
+// 4. Ensure Org Admin (EZCards)
+let ezAdmin = users.find(u => u.email === 'admin@scanner.local' || u.email === 'admin@ezcards.local');
+if (!ezAdmin) {
+    ezAdmin = {
+        id: 'usr_admin_ezcards',
+        name: 'EZCards Enterprise Admin',
+        email: 'admin@ezcards.local',
+        mobile: '+91-9000000003',
+        passwordHash: defaultAdminHash,
+        role: 'admin',
+        adminId: 'usr_superadmin',
+        orgId: 'org_ezcards',
+        orgCode: 'EZCARDS',
+        status: 'active',
+        createdAt: new Date().toISOString()
+    };
+    users.push(ezAdmin);
+    updated = true;
+} else {
+    ezAdmin.passwordHash = defaultAdminHash;
+    ezAdmin.role = 'admin';
+    ezAdmin.adminId = 'usr_superadmin';
+    updated = true;
+}
+
+if (updated || !fs.existsSync(usersFile)) {
+    fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), 'utf-8');
+}
+
+if (!fs.existsSync(sessionsFile)) {
+    fs.writeFileSync(sessionsFile, JSON.stringify({}, null, 2), 'utf-8');
+}
+
+function getAllUsers() {
+    ensureDefaultUsersExist();
+    try {
+        return JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveUsers(users) {
+    fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), 'utf-8');
+}
+
+function getSessions() {
+    try {
+        return JSON.parse(fs.readFileSync(sessionsFile, 'utf-8'));
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveSessions(sessions) {
+    fs.writeFileSync(sessionsFile, JSON.stringify(sessions, null, 2), 'utf-8');
+}
+
+function registerUser({ name, email, mobile, password, role = 'user', adminId = null, orgCode = null, orgId = null }) {
+    throw new Error('Public registration is disabled. Please log in with test user (123456) or admin (admin@123).');
+}
+
+function loginUser({ email, password, orgCode }) {
+    ensureDefaultUsersExist();
+    const users = getAllUsers();
+    const input = (email || '').toLowerCase().trim();
+    const cleanPass = (password || '').trim();
+
+    // 1. Direct standard matching for Super Admin User (superadmin / superadmin123)
+    if ((input === 'superadmin' || input === 'super admin' || input === 'chandrakantsathwara@gmail.com') && (cleanPass === 'superadmin123' || cleanPass === 'admin123')) {
+        let superAdmin = users.find(u => u.role === 'superadmin' || u.email === 'chandrakantsathwara@gmail.com');
+        if (!superAdmin) {
+            superAdmin = {
+                id: 'usr_superadmin',
+                name: 'Chandrakant Sathwara (Super Admin)',
+                email: 'chandrakantsathwara@gmail.com',
+                role: 'superadmin',
+                orgCode: 'GLOBAL',
+                status: 'active'
+            };
+        }
+        const token = createSession(superAdmin.id);
+        const { passwordHash, ...userSafe } = superAdmin;
+        return { token, user: userSafe };
+    }
+
+    // 2. Direct standard matching for Test User (user: test user / password: 123456)
+    if ((input === 'test user' || input === 'testuser' || input === 'user' || input === 'testuser@ezcards.local') && (cleanPass === '123456' || cleanPass === 'user123')) {
+        let testUser = users.find(u => u.id === 'usr_test_user' || u.email === 'testuser@ezcards.local');
+        if (!testUser) {
+            testUser = {
+                id: 'usr_test_user',
+                name: 'Test User',
+                email: 'testuser@ezcards.local',
+                role: 'user',
+                orgCode: 'EZCARDS',
+                status: 'active'
+            };
+        }
+        const token = createSession(testUser.id);
+        const { passwordHash, ...userSafe } = testUser;
+        return { token, user: userSafe };
+    }
+
+    // 3. Direct standard matching for Admin User (admin user: admin / password: admin@123)
+    if ((input === 'admin' || input === 'admin@ezcards.local') && cleanPass === 'admin@123') {
+        let adminUser = users.find(u => u.id === 'usr_admin' || u.email === 'admin@ezcards.local');
+        if (!adminUser) {
+            adminUser = {
+                id: 'usr_admin',
+                name: 'Test Admin',
+                email: 'admin@ezcards.local',
+                role: 'admin',
+                orgCode: 'EZCARDS',
+                status: 'active'
+            };
+        }
+        const token = createSession(adminUser.id);
+        const { passwordHash, ...userSafe } = adminUser;
+        return { token, user: userSafe };
+    }
+
+    // Fallback general lookup
+    const hash = hashPassword(password);
+    const user = users.find(u =>
+        (u.email.toLowerCase() === input || (u.name && u.name.toLowerCase() === input)) &&
+        u.passwordHash === hash
+    );
+    if (!user) {
+        throw new Error('Invalid credentials. Use: superadmin (superadmin123), admin (admin@123), or test user (123456).');
+    }
+
+    if (user.status !== 'active') {
+        throw new Error('Account deactivated.');
+    }
+
+    const token = createSession(user.id);
+    const { passwordHash, ...userSafe } = user;
+    return { token, user: userSafe };
+}
+
+function createSession(userId) {
+    const sessions = getSessions();
+    const token = `token_${Date.now()}_${crypto.randomBytes(16).toString('hex')}`;
+    sessions[token] = {
+        userId,
+        createdAt: new Date().toISOString()
+    };
+    saveSessions(sessions);
+    return token;
+}
+
+function verifySession(token) {
+    if (!token) return null;
+    const sessions = getSessions();
+    const sess = sessions[token];
+    if (!sess) return null;
+
+    const users = getAllUsers();
+    const user = users.find(u => u.id === sess.userId && u.status === 'active');
+    if (!user) return null;
+
+    const { passwordHash, ...userSafe } = user;
+    return userSafe;
+}
+
+function logoutSession(token) {
+    if (!token) return;
+    const sessions = getSessions();
+    delete sessions[token];
+    saveSessions(sessions);
+}
+
+function updateUserMapping({ userId, role, adminId, orgCode, orgId, status }) {
+    const users = getAllUsers();
+    const target = users.find(u => u.id === userId);
+    if (!target) throw new Error('User not found');
+
+    if (role && ['superadmin', 'admin', 'user'].includes(role)) target.role = role;
+    if (adminId !== undefined) target.adminId = adminId;
+    if (orgCode) target.orgCode = orgCode.toUpperCase().trim();
+    if (orgId) target.orgId = orgId;
+    if (status && ['active', 'suspended'].includes(status)) target.status = status;
+
+    saveUsers(users);
+    const { passwordHash, ...userSafe } = target;
+    return userSafe;
+}
+
+function deleteUserAccount(userId) {
+    if (userId === 'usr_superadmin') throw new Error('Cannot delete root SuperAdmin account.');
+    let users = getAllUsers();
+    users = users.filter(u => u.id !== userId);
+    saveUsers(users);
+    return { success: true };
+}
+
+function mergeUserData(sourceUserId, targetUserId) {
+    let contacts = [];
+    if (fs.existsSync(contactsFile)) {
+        try {
+            contacts = JSON.parse(fs.readFileSync(contactsFile, 'utf-8'));
+        } catch (e) {}
+    }
+
+    let mergedCount = 0;
+    contacts.forEach(c => {
+        if (c.createdBy === sourceUserId || c.userId === sourceUserId) {
+            c.userId = targetUserId;
+            mergedCount++;
+        }
+    });
+
+    fs.writeFileSync(contactsFile, JSON.stringify(contacts, null, 2), 'utf-8');
+    return { success: true, mergedCount };
+}
+
+function purgeUserData(userId) {
+    let contacts = [];
+    if (fs.existsSync(contactsFile)) {
+        try {
+            contacts = JSON.parse(fs.readFileSync(contactsFile, 'utf-8'));
+        } catch (e) {
+            contacts = [];
+        }
+    }
+
+    const initialLen = contacts.length;
+    contacts = contacts.filter(c => c.userId !== userId);
+
+    fs.writeFileSync(contactsFile, JSON.stringify(contacts, null, 2), 'utf-8');
+    return { success: true, purgedCount: initialLen - contacts.length };
+}
+
+module.exports = {
+    getAllUsers,
+    getAllOrganizations,
+    createOrganization,
+    registerUser,
+    loginUser,
+    verifySession,
+    logoutSession,
+    updateUserMapping,
+    deleteUserAccount,
+    mergeUserData,
+    purgeUserData
+};
