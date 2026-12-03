@@ -20,15 +20,29 @@ const QRCode = require('qrcode');
 
 const http = require('http');
 const https = require('https');
-const ocrService = require('./services/ocrService');
 const urlService = require('./services/urlService');
 const vcardService = require('./services/vcardService');
 const storageService = require('./services/storageService');
 const authService = require('./services/authService');
 const sslService = require('./services/sslService');
 const geminiAiService = require('./services/geminiAiService');
-const whatsappService = require('./services/whatsappService');
 const crmService = require('./services/crmService');
+
+// Heavy / optional services lazy-loaded so the server starts on constrained hosts
+let ocrServiceModule = null;
+function getOcrService() {
+    if (!ocrServiceModule) {
+        try { ocrServiceModule = require('./services/ocrService'); } catch (e) { console.error('OCR service unavailable:', e.message); }
+    }
+    return ocrServiceModule;
+}
+let whatsappServiceModule = null;
+function getWhatsappService() {
+    if (!whatsappServiceModule) {
+        try { whatsappServiceModule = require('./services/whatsappService'); } catch (e) { console.error('WhatsApp service unavailable:', e.message); }
+    }
+    return whatsappServiceModule;
+}
 const validityMiddleware = require('./middleware/validityMiddleware');
 
 const app = express();
@@ -407,7 +421,7 @@ app.post('/api/scan-file', upload.any(), async (req, res) => {
 
         const fileBuffers = safeUploadedFiles.map(f => fs.readFileSync(f.path));
         const lang = req.body.language || req.query.language || 'eng';
-        const ocrResult = await ocrService.processImageOCR(fileBuffers, lang);
+        const ocrResult = await getOcrService().processImageOCR(fileBuffers, lang);
 
         // Cleanup temp uploaded files
         safeUploadedFiles.forEach(f => {
@@ -462,7 +476,7 @@ app.post('/api/scan-base64', async (req, res) => {
         });
 
         const lang = language || req.query.language || 'eng';
-        const ocrResult = await ocrService.processImageOCR(buffers, lang);
+        const ocrResult = await getOcrService().processImageOCR(buffers, lang);
 
         logger.info(`Base64 scan processed ${imageList.length} image(s), language: ${lang}`);
         res.json({
@@ -837,7 +851,7 @@ app.delete('/api/contacts/:id', (req, res) => {
 // --- WhatsApp Bot Endpoints ---
 app.get('/api/whatsapp/status', (req, res) => {
     try {
-        res.json({ success: true, status: whatsappService.getStatus() });
+        res.json({ success: true, status: getWhatsappService().getStatus() });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }
@@ -845,7 +859,7 @@ app.get('/api/whatsapp/status', (req, res) => {
 
 app.post('/api/whatsapp/logout', async (req, res) => {
     try {
-        await whatsappService.logout();
+        await getWhatsappService().logout();
         res.json({ success: true, message: 'Logged out successfully' });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
